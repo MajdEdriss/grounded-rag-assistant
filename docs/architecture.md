@@ -227,6 +227,45 @@ running code instead of a claim.
 
 ---
 
+## 10·A Determinism boundary
+
+A deliberate line runs through the system: a **deterministic shell around two
+non-deterministic external calls** (embedding + LLM). Knowing which side a
+component sits on is what makes the project both testable and honest about what
+it can guarantee.
+
+**Deterministic** (same input -> same output; exactly what the test suite covers,
+no DB or API key needed):
+
+- extraction with page/char offsets, structure-aware chunking, sha256 dedup;
+- config loading + value clamping, the model-mismatch guard;
+- the relevance gate and citation re-numbering (given the similarities);
+- prompt/context assembly and the system/data separation;
+- refusal-token detection, sentence splitting, the faithfulness *arithmetic*
+  (score = supported / total), recall@k;
+- request validation and the size/no-text guards (413, 422).
+
+**Non-deterministic** (the two external calls, plus one approximation):
+
+- **embeddings** (OpenAI): near-stable per model, not bit-identical; a model
+  change invalidates the index (hence the `index_meta` guard).
+- **answer generation** (`temperature=0.1`): low for faithfulness, but LLM APIs
+  are not guaranteed reproducible even at temperature 0, so the answer *text*
+  varies.
+- **the faithfulness judge**: a second LLM call, so its per-sentence verdicts
+  vary (the arithmetic over them does not).
+- **ANN retrieval** (HNSW): approximate nearest neighbor; practically stable on
+  small corpora, but top-k can shift at the margin (it trades a little exactness
+  for speed).
+
+The consequence is the whole verifiability stance (§1): we do not pretend the LLM
+is deterministic. We **constrain** it (grounding prompt, low temperature,
+NOT_FOUND token) and then **check its output with deterministic logic** (citations
+to exact offsets, the relevance gate, the faithfulness score). The
+non-deterministic core produces; the deterministic shell controls and tests it.
+
+---
+
 ## 11. UI concept (makes trust visible) - implemented
 
 The UI is the amplifier: it shows what the engine backs. Implemented as a **chat

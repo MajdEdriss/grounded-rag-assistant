@@ -135,7 +135,9 @@ tests/            pytest suite for the deterministic parts
 
 The deterministic parts (chunking offsets, config/dimension, extraction,
 prompt/security, eval, faithfulness scoring) are covered by a fast pytest suite
-that needs no database or API key:
+that needs no database or API key. These are deterministic by design; the
+embedding and LLM calls are the only non-deterministic parts (see the
+[determinism boundary](docs/architecture.md) in the architecture notes):
 
 ```bash
 python -m pytest
