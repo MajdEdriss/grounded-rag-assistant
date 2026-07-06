@@ -10,7 +10,7 @@ your documents, it says so instead of making something up.
 > passage, and a faithfulness check that shows when a sentence is not backed by
 > the text.
 
-<!-- Screenshot added after the UI polish pass. -->
+![Grounded RAG Assistant UI](docs/screenshot.png)
 
 This is also a **learning project**. The code is deliberately small and free of
 heavy frameworks (no LangChain) so the RAG mechanics stay visible. Comments point
