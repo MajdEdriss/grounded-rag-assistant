@@ -116,7 +116,8 @@ sidebar to search only those. Answers are always in English.
 ## Configuration
 
 All settings live in `.env` (see `.env.example`). The one strategic knob is
-`PROVIDER` (`cloud` vs. `local`). The embedding model is a commitment: changing
+`PROVIDER` (`cloud` vs. `local`); today only `cloud` is implemented, `local`
+(Ollama) is planned. The embedding model is a commitment: changing
 it later requires re-indexing, because vectors from different models are not
 comparable (explained in [`docs/concepts.md`](docs/concepts.md), section B3).
 
