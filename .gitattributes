@@ -1,0 +1,6 @@
+# Normalize line endings: LF in the repository, auto-converted on checkout.
+* text=auto eol=lf
+
+# Binary types that must never be normalized (add more as needed).
+*.png binary
+*.pdf binary

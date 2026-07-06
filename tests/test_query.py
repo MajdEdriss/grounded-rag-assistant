@@ -1,0 +1,111 @@
+"""Query-side building blocks that need no external services."""
+
+import api.query.faithfulness as faith
+from api.eval import recall_at_k
+from api.query.pipeline import _is_refusal
+from api.ingest.embed import embed_texts
+from api.query.faithfulness import _as_bool, _NOT_FOUND, _split_sentences, check_faithfulness
+from api.query.prompt import build_messages
+from api.security import RetrievedChunk, build_context_block
+
+
+def _chunk(i: int) -> RetrievedChunk:
+    return RetrievedChunk(
+        citation_id=i,
+        content=f"content {i}",
+        document_name="doc.txt",
+        page=None,
+        char_start=0,
+        char_end=9,
+    )
+
+
+# --- eval ---
+
+def test_recall_at_k():
+    assert recall_at_k([1, 2, 3], [2, 4]) == 0.5
+    assert recall_at_k([1, 2], [1, 2]) == 1.0
+    assert recall_at_k([], []) == 1.0  # nothing relevant -> vacuously perfect
+    assert recall_at_k([9], [1, 2, 3]) == 0.0
+
+
+# --- embed guard (no API call for empty input) ---
+
+def test_embed_empty_returns_empty():
+    assert embed_texts([]) == []
+
+
+# --- security / prompt ---
+
+def test_context_block_is_delimited_and_cited():
+    block = build_context_block([_chunk(1), _chunk(2)])
+    assert "[1]" in block and "[2]" in block
+    assert "SOURCE 1 START" in block and "SOURCE 1 END" in block
+
+
+def test_messages_separate_system_rules_from_data():
+    messages = build_messages("What is X?", [_chunk(1)])
+    assert messages[0]["role"] == "system"
+    assert messages[1]["role"] == "user"
+    assert "SOURCES:" in messages[1]["content"]
+    assert "What is X?" in messages[1]["content"]
+
+
+# --- faithfulness ---
+
+def test_split_sentences():
+    assert _split_sentences("One. Two! Three?") == ["One.", "Two!", "Three?"]
+
+
+def test_split_sentences_strips_list_markers():
+    text = "1. First real point.\n2. Second real point.\n- Third real point."
+    assert _split_sentences(text) == [
+        "First real point.",
+        "Second real point.",
+        "Third real point.",
+    ]
+
+
+def test_as_bool_tolerates_strings():
+    assert _as_bool(True) is True
+    assert _as_bool("true") is True
+    assert _as_bool("false") is False
+    assert _as_bool("no") is False
+    # Unexpected types are conservative (not supported), so a malformed model
+    # response flags rather than falsely reassures.
+    assert _as_bool(1) is False
+    assert _as_bool({}) is False
+
+
+def test_is_refusal_detects_token_language_independently():
+    assert _is_refusal("NOT_FOUND")
+    assert _is_refusal("  NOT_FOUND  ")
+    assert _is_refusal('"NOT_FOUND."')
+    assert not _is_refusal("The document has 12 pages [1].")
+    assert not _is_refusal("This is not stated in the documents.")  # prose, not the token
+
+
+def test_not_found_answer_is_trivially_faithful():
+    report = check_faithfulness(_NOT_FOUND, [])
+    assert report.score == 1.0
+    assert report.unsupported == []
+    assert report.evaluated is True
+
+
+def test_faithfulness_unevaluated_when_judge_fails(monkeypatch):
+    def boom(_sentences, _chunks):
+        raise RuntimeError("bad JSON from judge")
+
+    monkeypatch.setattr(faith, "_judge_openai", boom)
+    report = check_faithfulness("A real sentence to verify.", [])
+    # No false "100%": the check reports it could not run.
+    assert report.evaluated is False
+    assert report.score == 0.0
+
+
+def test_scoring_flags_unsupported_sentences(monkeypatch):
+    # Mock the LLM judge: first sentence supported, second not.
+    monkeypatch.setattr(faith, "_judge_openai", lambda sentences, chunks: [True, False])
+    report = check_faithfulness("First is fine. Second is invented.", [])
+    assert report.score == 0.5
+    assert report.unsupported == ["Second is invented."]

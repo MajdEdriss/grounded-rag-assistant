@@ -1,0 +1,64 @@
+"""Step 3: turn chunk texts into embedding vectors.
+
+Provider switch (the one strategic knob, see docs/concepts.md H1/H3):
+  - PROVIDER=cloud  -> OpenAI embeddings
+  - PROVIDER=local  -> Ollama (stage 2)
+
+An embedding turns a piece of text into a vector that encodes its meaning
+(docs/concepts.md B2). Similar texts get similar vectors, which is what makes
+semantic search possible.
+"""
+
+from __future__ import annotations
+
+from ..config import settings
+from ..llm import openai_client
+
+Vector = list[float]
+
+# OpenAI accepts many inputs per request, but we batch to stay well within
+# request limits and to keep memory and latency predictable on large documents.
+_BATCH_SIZE = 128
+
+
+def embed_texts(texts: list[str]) -> list[Vector]:
+    """Return one embedding vector per input text, in the same order."""
+    if not texts:
+        return []
+    if settings.provider == "cloud":
+        return _embed_openai(texts)
+    if settings.provider == "local":
+        return _embed_ollama(texts)
+    raise ValueError(f"Unknown PROVIDER '{settings.provider}' (expected 'cloud' or 'local').")
+
+
+def _embed_openai(texts: list[str]) -> list[Vector]:
+    client = openai_client()
+    vectors: list[Vector] = []
+
+    # Send the texts in batches, preserving overall order across batches.
+    for start in range(0, len(texts), _BATCH_SIZE):
+        batch = texts[start : start + _BATCH_SIZE]
+        response = client.embeddings.create(model=settings.embedding_model, input=batch)
+        # The API returns one item per input, each with an `index`. Sort by it
+        # so the vectors line up exactly with our batch order, then keep the
+        # raw float lists.
+        for item in sorted(response.data, key=lambda d: d.index):
+            vectors.append(item.embedding)
+
+    # Safety net for the B3 rule: the vector length MUST match the dimension the
+    # database column was sized to. A mismatch means the model and the config
+    # disagree, and storing these vectors would corrupt the index.
+    expected = settings.embedding_dimension
+    if vectors and len(vectors[0]) != expected:
+        raise ValueError(
+            f"Embedding model '{settings.embedding_model}' returned "
+            f"{len(vectors[0])}-dimensional vectors, but the config expects "
+            f"{expected}. Check EMBEDDING_MODEL and EMBEDDING_DIMENSIONS in "
+            f"api/config.py (see docs/concepts.md B3)."
+        )
+    return vectors
+
+
+def _embed_ollama(texts: list[str]) -> list[Vector]:
+    raise NotImplementedError("Local embeddings via Ollama are planned for stage 2.")

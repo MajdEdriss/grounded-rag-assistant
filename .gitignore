@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Environment / secrets (never commit real keys, see docs/concepts.md H1)
+.env
+*.local
+
+# Data / uploads / local artifacts
+data/
+uploads/
+*.sqlite
+
+# Node / frontend (added later under web/)
+node_modules/
+dist/
+.vite/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

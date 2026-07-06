@@ -1,0 +1,22 @@
+# Core API
+fastapi
+uvicorn[standard]
+pydantic
+python-dotenv
+python-multipart   # required for file uploads (the /ingest form endpoint)
+
+# Database + vectors
+psycopg[binary]
+pgvector
+
+# Document parsing (ingestion)
+pypdf
+
+# Cloud provider (PROVIDER=cloud)
+openai
+
+# --- Optional, for later stages ---
+# Local provider (PROVIDER=local):
+# ollama
+# Reranking / local embeddings (see docs/concepts.md C8, H3):
+# sentence-transformers

@@ -1,0 +1,40 @@
+# Local infrastructure. For now this starts only the database.
+# The `pgvector/pgvector` image is plain Postgres with the pgvector extension
+# already installed (see docs/concepts.md D2).
+#
+# Usage:
+#   docker compose up -d db
+# Then run the API locally with uvicorn (see README.md). Running the API in a
+# container is added later once the code stabilizes.
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: grounded-db
+    environment:
+      POSTGRES_USER: grounded
+      POSTGRES_PASSWORD: grounded
+      POSTGRES_DB: grounded
+    ports:
+      # Host 5433 avoids clashing with a native Postgres on 5432. The container
+      # still uses 5432 internally; DATABASE_URL points at the host port 5433.
+      - "5433:5432"
+    volumes:
+      - grounded-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grounded"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # api:
+  #   build: .
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #   env_file: .env
+  #   ports:
+  #     - "8000:8000"
+
+volumes:
+  grounded-db-data:
