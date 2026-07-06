@@ -12,7 +12,7 @@ Routes:
 
 from __future__ import annotations
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
@@ -167,12 +167,18 @@ def documents() -> list[dict[str, object]]:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
-@app.delete("/documents/{document_id}", status_code=204)
-def remove_document(document_id: int) -> None:
-    """Delete a document and its chunks."""
+@app.delete("/documents/{document_id}")
+def remove_document(document_id: int) -> Response:
+    """Delete a document and its chunks. Returns 204 (no content) on success.
+
+    We return an explicit bodyless Response instead of decorating the route with
+    status_code=204, because newer FastAPI/Starlette (>=0.48) asserts that a 204
+    route declares no response body. This form is compatible across versions.
+    """
     try:
         existed = delete_document(document_id)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     if not existed:
         raise HTTPException(status_code=404, detail="Document not found")
+    return Response(status_code=204)
