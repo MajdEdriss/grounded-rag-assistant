@@ -15,6 +15,9 @@ pypdf
 # Cloud provider (PROVIDER=cloud)
 openai
 
+# Tests
+pytest
+
 # --- Optional, for later stages ---
 # Local provider (PROVIDER=local):
 # ollama

@@ -371,7 +371,7 @@ grounded-rag-assistant/
   docker-compose.yml        # postgres+pgvector (db on host port 5433)
   .gitignore  .gitattributes
   .env.example              # BYO key, PROVIDER switch
-  requirements.txt  requirements-dev.txt  pytest.ini
+  requirements.txt  pytest.ini
   README.md                 # EN, setup + run + usage
   LICENSE                   # MIT
 ```

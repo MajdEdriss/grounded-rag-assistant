@@ -138,7 +138,6 @@ prompt/security, eval, faithfulness scoring) are covered by a fast pytest suite
 that needs no database or API key:
 
 ```bash
-pip install -r requirements-dev.txt
 python -m pytest
 ```
 

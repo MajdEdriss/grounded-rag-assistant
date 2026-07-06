@@ -15,7 +15,7 @@ docker compose up -d db
 # API (Python 3.11+)
 python -m venv .venv
 source .venv/Scripts/activate      # Windows (Git Bash); elsewhere: .venv/bin/activate
-pip install -r requirements.txt -r requirements-dev.txt
+pip install -r requirements.txt
 uvicorn api.main:app --reload
 
 # Frontend
