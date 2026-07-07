@@ -14,6 +14,7 @@ def _settings(model: str) -> Settings:
         chunk_tokens=350,
         chunk_overlap=60,
         min_similarity=0.0,
+        faithfulness_enabled=True,
         max_upload_bytes=25 * 1024 * 1024,
         database_url="",
         openai_api_key=None,
@@ -44,3 +45,11 @@ def test_config_clamps_out_of_range_values(monkeypatch):
 def test_config_clamps_high_similarity(monkeypatch):
     monkeypatch.setenv("RETRIEVAL_MIN_SIMILARITY", "2")
     assert load_settings().min_similarity == 1.0  # clamped down to 1
+
+
+def test_config_reads_boolean_flags(monkeypatch):
+    monkeypatch.setenv("FAITHFULNESS_ENABLED", "false")
+    assert load_settings().faithfulness_enabled is False
+
+    monkeypatch.setenv("FAITHFULNESS_ENABLED", "yes")
+    assert load_settings().faithfulness_enabled is True

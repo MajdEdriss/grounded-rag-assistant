@@ -40,6 +40,10 @@ services:
   ollama:
     image: ollama/ollama:latest
     container_name: grounded-ollama
+    environment:
+      # Keep the loaded chat model warm between requests; useful on CPU-only
+      # machines where model load time dominates local testing.
+      OLLAMA_KEEP_ALIVE: 30m
     ports:
       # Exposes the Ollama API to the locally running FastAPI process.
       - "11434:11434"

@@ -93,6 +93,11 @@ def test_not_found_answer_is_trivially_faithful():
 
 
 def test_faithfulness_unevaluated_when_judge_fails(monkeypatch):
+    monkeypatch.setattr(faith, "settings", type(faith.settings)(**{
+        **faith.settings.__dict__,
+        "faithfulness_enabled": True,
+    }))
+
     def boom(_sentences, _chunks):
         raise RuntimeError("bad JSON from judge")
 
@@ -103,7 +108,28 @@ def test_faithfulness_unevaluated_when_judge_fails(monkeypatch):
     assert report.score == 0.0
 
 
+def test_faithfulness_can_be_disabled(monkeypatch):
+    monkeypatch.setattr(faith, "settings", type(faith.settings)(**{
+        **faith.settings.__dict__,
+        "faithfulness_enabled": False,
+    }))
+
+    def must_not_run(*_args, **_kwargs):
+        raise AssertionError("judge should not run when faithfulness is disabled")
+
+    monkeypatch.setattr(faith, "_judge", must_not_run)
+    report = check_faithfulness("A real sentence to verify.", [])
+    assert report.evaluated is False
+    assert report.score == 0.0
+    assert report.unsupported == []
+
+
 def test_scoring_flags_unsupported_sentences(monkeypatch):
+    monkeypatch.setattr(faith, "settings", type(faith.settings)(**{
+        **faith.settings.__dict__,
+        "faithfulness_enabled": True,
+    }))
+
     # Mock the LLM judge: first sentence supported, second not.
     monkeypatch.setattr(faith, "_judge", lambda sentences, chunks: [True, False])
     report = check_faithfulness("First is fine. Second is invented.", [])

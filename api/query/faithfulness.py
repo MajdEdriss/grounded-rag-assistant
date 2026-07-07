@@ -38,6 +38,9 @@ def check_faithfulness(answer: str, chunks: list[RetrievedChunk]) -> Faithfulnes
         # Nothing to verify, or an honest "not found": trivially faithful.
         return FaithfulnessReport(score=1.0, unsupported=[])
 
+    if not settings.faithfulness_enabled:
+        return FaithfulnessReport(score=0.0, unsupported=[], evaluated=False)
+
     if settings.provider not in ("cloud", "local"):
         raise ValueError(f"Unknown PROVIDER '{settings.provider}'.")
 

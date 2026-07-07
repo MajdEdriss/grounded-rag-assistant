@@ -19,6 +19,7 @@ def _local_settings(**overrides):
         "chunk_tokens": 350,
         "chunk_overlap": 60,
         "min_similarity": 0.12,
+        "faithfulness_enabled": True,
         "max_upload_bytes": 25 * 1024 * 1024,
         "database_url": "",
         "openai_api_key": None,
@@ -81,4 +82,3 @@ def test_ollama_base_url_accepts_plain_host_and_api_suffix(monkeypatch):
 
     monkeypatch.setattr(llm, "settings", dataclasses.replace(llm.settings, ollama_base_url="http://x:11434/api"))
     assert llm._ollama_url("/chat") == "http://x:11434/api/chat"
-

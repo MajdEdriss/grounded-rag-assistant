@@ -42,6 +42,7 @@ class Settings:
     chunk_tokens: int
     chunk_overlap: int
     min_similarity: float  # drop retrieval hits weaker than this (0 = keep all)
+    faithfulness_enabled: bool
     max_upload_bytes: int
     database_url: str
     openai_api_key: str | None
@@ -75,6 +76,13 @@ def _float_env(name: str, default: float) -> float:
     return float(raw) if raw else default
 
 
+def _bool_env(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
 def load_settings() -> Settings:
     """Read the environment once and return a validated Settings object."""
     return Settings(
@@ -87,6 +95,7 @@ def load_settings() -> Settings:
         chunk_tokens=max(1, _int_env("CHUNK_TOKENS", 350)),
         chunk_overlap=max(0, _int_env("CHUNK_OVERLAP", 60)),
         min_similarity=min(1.0, max(0.0, _float_env("RETRIEVAL_MIN_SIMILARITY", 0.12))),
+        faithfulness_enabled=_bool_env("FAITHFULNESS_ENABLED", True),
         max_upload_bytes=max(1, _int_env("MAX_UPLOAD_MB", 25)) * 1024 * 1024,
         database_url=os.getenv(
             "DATABASE_URL",

@@ -122,6 +122,17 @@ OLLAMA_BASE_URL=http://localhost:11434
 `CHAT_MODEL` does not require re-indexing; changing `EMBEDDING_MODEL` does.
 The `ollama-data` Docker volume stores pulled models across container restarts.
 
+On CPU-only machines, local generation can be slow. For faster local testing,
+lower `TOP_K` and disable the second LLM-based verification pass:
+
+```env
+TOP_K=3
+FAITHFULNESS_ENABLED=false
+```
+
+The answer still shows citations, but the faithfulness badge will say "Not
+verified" because the expensive second pass is skipped.
+
 ### Stopping
 
 - API and frontend: `Ctrl+C` in their terminals.
