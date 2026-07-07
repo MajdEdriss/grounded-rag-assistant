@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 import api.main as main_mod
+from api.db import ModelMismatchError
 from api.llm import OllamaError
 from api.main import QueryRequest
 
@@ -44,6 +45,7 @@ def test_upload_without_extractable_text_returns_422(monkeypatch):
     import api.ingest.pipeline as pipe
     from api.ingest.extract import Extracted
 
+    monkeypatch.setattr(pipe, "ensure_model_matches", lambda: None)
     monkeypatch.setattr(pipe, "find_document_by_hash", lambda _sha: None)
     monkeypatch.setattr(pipe, "extract", lambda _name, _data: Extracted(text="", source_type="pdf", page_breaks=[]))
     client = TestClient(main_mod.app)
@@ -62,3 +64,16 @@ def test_query_provider_error_returns_503(monkeypatch):
 
     assert resp.status_code == 503
     assert resp.json()["detail"] == "nope"
+
+
+def test_ingest_model_mismatch_returns_409(monkeypatch):
+    def fail_mismatch(*_args, **_kwargs):
+        raise ModelMismatchError("wrong vector size")
+
+    monkeypatch.setattr(main_mod, "ingest_document", fail_mismatch)
+    client = TestClient(main_mod.app)
+
+    resp = client.post("/ingest", files={"file": ("doc.txt", b"hello", "text/plain")})
+
+    assert resp.status_code == 409
+    assert resp.json()["detail"] == "wrong vector size"

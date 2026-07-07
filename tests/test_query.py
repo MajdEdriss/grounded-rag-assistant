@@ -96,7 +96,7 @@ def test_faithfulness_unevaluated_when_judge_fails(monkeypatch):
     def boom(_sentences, _chunks):
         raise RuntimeError("bad JSON from judge")
 
-    monkeypatch.setattr(faith, "_judge_openai", boom)
+    monkeypatch.setattr(faith, "_judge", boom)
     report = check_faithfulness("A real sentence to verify.", [])
     # No false "100%": the check reports it could not run.
     assert report.evaluated is False
@@ -105,7 +105,7 @@ def test_faithfulness_unevaluated_when_judge_fails(monkeypatch):
 
 def test_scoring_flags_unsupported_sentences(monkeypatch):
     # Mock the LLM judge: first sentence supported, second not.
-    monkeypatch.setattr(faith, "_judge_openai", lambda sentences, chunks: [True, False])
+    monkeypatch.setattr(faith, "_judge", lambda sentences, chunks: [True, False])
     report = check_faithfulness("First is fine. Second is invented.", [])
     assert report.score == 0.5
     assert report.unsupported == ["Second is invented."]

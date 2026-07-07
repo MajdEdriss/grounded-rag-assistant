@@ -108,6 +108,8 @@ async def ingest(file: UploadFile = File(...)) -> dict[str, object]:
     data = bytes(buffer)
     try:
         result = ingest_document(file.filename or "upload", data)
+    except ModelMismatchError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except NotImplementedError as exc:
         raise HTTPException(status_code=501, detail=str(exc)) from exc
     except OllamaError as exc:
