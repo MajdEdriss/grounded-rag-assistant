@@ -92,8 +92,8 @@ function does each step), see [`code-walkthrough.md`](code-walkthrough.md).
 |---|---|---|
 | API | **Python + FastAPI** | async, OpenAPI for free, the right language for an AI role |
 | Vector DB | **Postgres + pgvector** (Docker) | vector **+** SQL filters combinable, local-first, EU-friendly |
-| Embeddings | OpenAI `text-embedding-3-small` (local Ollama **planned**) | the one cloud<->local switch |
-| LLM | OpenAI `gpt-4o-mini` (local Ollama **planned**) | cheap, swappable, BYO key |
+| Embeddings | OpenAI `text-embedding-3-small` or Ollama `nomic-embed-text` | the one cloud<->local switch |
+| LLM | OpenAI `gpt-4o-mini` or a selectable Ollama chat model | cheap, swappable, BYO key/local |
 | Rerank | Cross-encoder, `sentence-transformers` (**planned**, stage 2) | optional, improves accuracy |
 | Frontend | React + Vite + TS | shows frontend craft, makes trust visible |
 | Orchestration | Docker Compose | one command, everything runs locally |
@@ -162,7 +162,7 @@ re-index**, instead of mixing incomparable vectors. Why this is needed: see
 3. **Chunking:** structure-aware (at headings/paragraphs), 200-500 tokens, 10-20%
    overlap. Keep tables/code separate. Each chunk inherits `page`, `char_start`,
    `char_end`, `section`.
-4. **Embedding:** per chunk (cloud/OpenAI; a local Ollama backend is planned).
+4. **Embedding:** per chunk (cloud/OpenAI or local/Ollama).
 5. **Store:** chunk + vector + metadata in pgvector. Reusable, indexed once.
 
 Progress is streamed (many docs = feedback instead of a black box).
@@ -202,8 +202,8 @@ Almost all local-RAG clones ignore this. We do not.
 - **Prompt-injection awareness:** retrieved text must not override the system
   rules. An optional input scan for suspicious patterns.
 - **Local-first / data residency:** nothing leaves the machine except the API
-  calls the user deliberately configures. A fully local mode (Ollama), where
-  **nothing** would leave the machine, is **planned but not implemented yet**.
+  calls the user deliberately configures. With `PROVIDER=local`, embeddings,
+  generation, and the faithfulness check go through the local Ollama API.
 - **PII-aware:** no persistence of raw prompts to third parties; the API key
   comes only from `.env`/environment, is never logged, never in the repo.
 - **Least privilege:** no automatic tool execution. Pure Q&A, no actions without
@@ -364,9 +364,9 @@ exactly the reliability mindset the project is meant to demonstrate.
 Exactly **one** strategic switch, otherwise opinionated defaults:
 
 - **`PROVIDER=cloud|local`**
-  - `cloud`: OpenAI (BYO key in `.env`). **The only implemented mode today.**
+  - `cloud`: OpenAI (BYO key in `.env`). The default mode.
   - `local`: Ollama (embeddings + LLM local, nothing leaves the machine).
-    **Planned, not implemented yet** — selecting it raises `NotImplementedError`.
+    `CHAT_MODEL` selects the local Ollama chat model.
 - Fine-tuning via `.env` with sensible defaults **clamped at load** (not as UI
   sliders): `TOP_K` (8), `CHUNK_TOKENS`/`CHUNK_OVERLAP`,
   **`RETRIEVAL_MIN_SIMILARITY`** (0.12, the relevance gate), **`MAX_UPLOAD_MB`**
@@ -406,7 +406,7 @@ grounded-rag-assistant/
     schema.sql              # DDL, vector(__DIM__) replaced at init
     security.py             # untrusted-content isolation (prompt injection)
     eval.py                 # recall@k (retrieval metric)
-    llm.py                  # shared OpenAI client (embed + generate)
+    llm.py                  # shared OpenAI client + local Ollama REST helpers
     ingest/                 # extract, chunk, embed, store, pipeline
     query/                  # retrieve, prompt, generate, faithfulness, pipeline
   web/                      # React + Vite + TS chat UI
@@ -419,9 +419,9 @@ grounded-rag-assistant/
   LICENSE                   # MIT
 ```
 
-**Status (2026-07-06):** both pipelines + the frontend run end-to-end over HTTP,
+**Status (2026-07-07):** both pipelines + the frontend run end-to-end over HTTP,
 evaluated on real documents (course PDF 19/20, invoice 20/22).
-- **Ingest:** `extract -> chunk -> embed (OpenAI) -> store (pgvector)`, **dedup
+- **Ingest:** `extract -> chunk -> embed (OpenAI or Ollama) -> store (pgvector)`, **dedup
   before embedding** (a hash check saves API on re-upload), a hard chunk cap
   (large-PDF fix), PDF text cleanup, an **upload size limit** (chunked read ->
   413).
@@ -431,11 +431,11 @@ evaluated on real documents (course PDF 19/20, invoice 20/22).
   judge failure instead of a false 100%)`, model-mismatch guard.
 - **Frontend:** chat layout (reference look, Poppins), sidebar scope + metadata,
   **verifiable source excerpts** (expandable + % match), Copy/Regenerate, dark
-  mode, upload progress, a11y. **31 tests passing** (incl. dedup, config clamps,
+  mode, upload progress, a11y. **37 tests passing** (incl. dedup, config clamps,
   faithfulness fallback, upload-413, no-extractable-text 422).
 
-**Still open (stage 2 / polish):** the local provider (Ollama), reranking (C8),
-hybrid search (C9), span-exact highlighting **within** the chunk per `[n]`, the
+**Still open (stage 2 / polish):** reranking (C8), hybrid search (C9),
+span-exact highlighting **within** the chunk per `[n]`, the
 glass-box retrieval view (§11·A), conversation memory, sender/recipient
 disambiguation on forms, a README screenshot.
 
@@ -454,7 +454,7 @@ disambiguation on forms, a README screenshot.
 **Stage 2 (tellable as "this is how I extend it"):**
 - Reranking (cross-encoder), hybrid retrieval (BM25 + vector).
 - A full eval harness with a reference set + scores in the UI.
-- `PROVIDER=local` (Ollama), DOCX/URL ingest.
+- DOCX/URL ingest, local-model polish, provider-specific health diagnostics.
 - The glass-box inspector built out, a metadata filter in the UI.
 
 **Later / product sharpening (idea only):**

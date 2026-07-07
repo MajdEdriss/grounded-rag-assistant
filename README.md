@@ -34,8 +34,8 @@ to the concept notes in [`docs/`](docs/).
   the check itself could not run).
 - **Relevance gate**: weak retrieval hits are dropped; if nothing is relevant the
   answer is "not found" without spending a generation call.
-- **Local-first**: your documents and API key stay on your machine; run fully
-  offline with Ollama (planned) or bring your own OpenAI key.
+- **Local-first**: bring your own OpenAI key with `PROVIDER=cloud`, or run fully
+  local with Ollama via `PROVIDER=local`.
 - **Prompt-injection aware**: retrieved text is treated as untrusted data, kept
   separate from the system rules.
 
@@ -51,7 +51,7 @@ file-by-file, function-level map in [`docs/code-walkthrough.md`](docs/code-walkt
 
 ## Tech
 
-Python + FastAPI, Postgres + pgvector, OpenAI (or local Ollama, planned) via a
+Python + FastAPI, Postgres + pgvector, OpenAI or local Ollama via a
 single `PROVIDER` switch, and a small React + Vite frontend under `web/`.
 
 ## Prerequisites
@@ -59,12 +59,12 @@ single `PROVIDER` switch, and a small React + Vite frontend under `web/`.
 - Python 3.11+
 - Docker (for the Postgres + pgvector database)
 - An OpenAI API key for the default `cloud` provider (bring your own), or Ollama
-  for the fully local mode (planned)
+  for the fully local mode
 
 ## Setup (first time)
 
 ```bash
-# 1. Configure: copy the env file, then set OPENAI_API_KEY in .env
+# 1. Configure: copy the env file, then choose cloud or local in .env
 cp .env.example .env
 
 # 2. Python dependencies
@@ -100,6 +100,26 @@ On a brand-new database, initialize the schema once:
 directly at <http://localhost:8000/health> or the interactive docs at
 <http://localhost:8000/docs>.
 
+### Local Ollama mode
+
+For fully local mode, install Ollama, pull an embedding model and a chat model,
+then set the provider in `.env`:
+
+```bash
+ollama pull nomic-embed-text
+ollama pull llama3.1
+```
+
+```env
+PROVIDER=local
+EMBEDDING_MODEL=nomic-embed-text
+CHAT_MODEL=llama3.1
+OLLAMA_BASE_URL=http://localhost:11434
+```
+
+`CHAT_MODEL` can be any Ollama chat model you have pulled locally. Changing
+`CHAT_MODEL` does not require re-indexing; changing `EMBEDDING_MODEL` does.
+
 ### Stopping
 
 - API and frontend: `Ctrl+C` in their terminals.
@@ -117,9 +137,9 @@ sidebar to search only those. Answers are always in English.
 ## Configuration
 
 All settings live in `.env` (see `.env.example`). The one strategic knob is
-`PROVIDER` (`cloud` vs. `local`); today only `cloud` is implemented, `local`
-(Ollama) is planned. The embedding model is a commitment: changing
-it later requires re-indexing, because vectors from different models are not
+`PROVIDER` (`cloud` vs. `local`). In local mode, `CHAT_MODEL` is the Ollama chat
+model name. The embedding model is a commitment: changing it later requires
+re-indexing, because vectors from different models are not
 comparable (explained in [`docs/concepts.md`](docs/concepts.md), section B3).
 
 ## Project structure
@@ -158,8 +178,7 @@ python -m pytest
   does what, following a request end to end.
 - [`docs/concepts.md`](docs/concepts.md) — beginner-friendly concept notes: LLMs,
   embeddings, RAG, vector databases, evaluation, security.
-- [`docs/roadmap.md`](docs/roadmap.md) — planned extensions, starting with a
-  real local Ollama mode.
+- [`docs/roadmap.md`](docs/roadmap.md) — planned extensions and follow-up work.
 
 ## Limitations
 
@@ -170,8 +189,8 @@ Honest scope of the current version:
   ingestion are not implemented yet.
 - **Cloud provider sends data to OpenAI.** With the default `PROVIDER=cloud`,
   your questions and the retrieved document chunks are sent to OpenAI's API for
-  embedding and generation. The fully local mode (Ollama, nothing leaves the
-  machine) is planned but not implemented yet.
+  embedding and generation. Use `PROVIDER=local` with Ollama when documents and
+  questions must stay on your machine.
 - **English-only answers.** The assistant currently always answers in English,
   regardless of the document language. Multi-language output is a possible later
   addition.

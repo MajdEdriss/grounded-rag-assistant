@@ -444,10 +444,11 @@ chat, because it is cheap and strong, but interchangeable.
 
 ### H3. Ollama / local models
 **What?** **Ollama** lets you run open-weight models (Llama, Nomic-Embed, ...)
-**locally** on your own machine, without a cloud. **Here:** the intended second
-mode of the one cloud<->local switch (**planned, not implemented yet** — today
-only `PROVIDER=cloud` works). Advantage: nothing leaves the machine (privacy);
-disadvantage: weaker/slower, a different embedding dimension (B3).
+**locally** on your own machine, without a cloud. **Here:** the second mode of
+the one cloud<->local switch: `PROVIDER=local` uses Ollama for embeddings, chat,
+and the faithfulness judge. Advantage: nothing leaves the machine (privacy);
+disadvantage: weaker/slower, and local embedding models usually have different
+dimensions (B3).
 
 ### H4. Cloud AI (Azure OpenAI / Vertex AI / AWS Bedrock)
 **What?** Managed platforms of the big clouds for running LLMs with enterprise

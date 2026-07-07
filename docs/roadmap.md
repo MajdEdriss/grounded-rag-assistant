@@ -5,6 +5,11 @@ core promise of grounded, verifiable answers over private documents.
 
 ## Priority 1: local provider option with Ollama
 
+Status: implemented in this branch at the provider boundary; automated tests
+cover routing, error handling, dimension checks, and the local faithfulness
+fallback. A manual smoke test with a real Ollama install and pulled models is
+still required before release.
+
 Goal: make `PROVIDER=local` a fully working option next to the existing
 `PROVIDER=cloud` mode. The project should support two clear paths:
 
@@ -166,3 +171,25 @@ embedding spaces differ.
     - Decide whether answers should follow the user's language or stay
       English-only.
     - Add tests for refusal behavior and citations across languages.
+
+## Manual release checks for local mode
+
+Run these before merging or tagging a release:
+
+1. Install/start Ollama.
+2. Pull models:
+   - `ollama pull nomic-embed-text`
+   - `ollama pull llama3.1`
+3. Set `.env`:
+   - `PROVIDER=local`
+   - `EMBEDDING_MODEL=nomic-embed-text`
+   - `CHAT_MODEL=llama3.1`
+4. Initialize a fresh database.
+5. Upload a small `.txt` file.
+6. Ask a question whose answer is present in the file.
+7. Confirm citations render and the answer is either scored or marked
+   "Not verified".
+8. Change `CHAT_MODEL` to another pulled Ollama chat model and confirm no
+   re-index is required.
+9. Change `EMBEDDING_MODEL` and confirm the model-mismatch guard refuses until
+   the index is rebuilt.

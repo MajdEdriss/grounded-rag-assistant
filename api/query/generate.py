@@ -9,7 +9,7 @@ by prompt.build_messages.
 from __future__ import annotations
 
 from ..config import settings
-from ..llm import openai_client
+from ..llm import ollama_chat, openai_client
 from ..security import RetrievedChunk
 from .prompt import build_messages
 
@@ -42,4 +42,4 @@ def _generate_openai(messages: list[dict[str, str]]) -> str:
 
 
 def _generate_ollama(messages: list[dict[str, str]]) -> str:
-    raise NotImplementedError("Local generation via Ollama is planned for stage 2.")
+    return ollama_chat(messages, temperature=_TEMPERATURE)

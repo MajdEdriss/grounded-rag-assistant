@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, field_validator
 from .config import settings
 from .db import ModelMismatchError, delete_document, init_db, list_documents
 from .ingest.pipeline import ingest_document
+from .llm import OllamaError
 from .query.pipeline import answer_question
 
 app = FastAPI(
@@ -109,6 +110,8 @@ async def ingest(file: UploadFile = File(...)) -> dict[str, object]:
         result = ingest_document(file.filename or "upload", data)
     except NotImplementedError as exc:
         raise HTTPException(status_code=501, detail=str(exc)) from exc
+    except OllamaError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if result.chunk_count == 0 and not result.already_existed:
@@ -137,6 +140,8 @@ def query(req: QueryRequest) -> QueryResponse:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except NotImplementedError as exc:
         raise HTTPException(status_code=501, detail=str(exc)) from exc
+    except OllamaError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     return QueryResponse(
         answer=result.text,
         found=result.found,

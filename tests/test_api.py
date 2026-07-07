@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 import api.main as main_mod
+from api.llm import OllamaError
 from api.main import QueryRequest
 
 
@@ -48,3 +49,16 @@ def test_upload_without_extractable_text_returns_422(monkeypatch):
     client = TestClient(main_mod.app)
     resp = client.post("/ingest", files={"file": ("scan.pdf", b"%PDF-fake", "application/pdf")})
     assert resp.status_code == 422
+
+
+def test_query_provider_error_returns_503(monkeypatch):
+    def fail_provider(*_args, **_kwargs):
+        raise OllamaError("nope")
+
+    monkeypatch.setattr(main_mod, "answer_question", fail_provider)
+    client = TestClient(main_mod.app)
+
+    resp = client.post("/query", json={"question": "What is this?"})
+
+    assert resp.status_code == 503
+    assert resp.json()["detail"] == "nope"

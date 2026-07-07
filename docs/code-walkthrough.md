@@ -25,7 +25,7 @@ POST /ingest
       db.py → find_document_by_hash()               # sha256 dedup (skip if seen)
       ingest/extract.py → extract()                 # text + page/char offsets
       ingest/chunk.py → chunk_text()                # structure-aware chunks
-      ingest/embed.py → embed_texts()               # OpenAI vectors
+      ingest/embed.py → embed_texts()               # provider vectors
       ingest/store.py → store_document()            # write to pgvector
 ```
 
@@ -45,8 +45,9 @@ POST /ingest
    `_cap_blocks()` hard-splits over-long blocks, `_section_for()` records the
    nearest heading). Each chunk carries its page + offsets.
 5. **Embedding — `api/ingest/embed.py → embed_texts()`** — sends the chunk texts
-   to OpenAI in a batch (`_embed_openai()`, using the shared client from
-   `api/llm.py`) and gets one vector per chunk.
+   to the configured provider (`_embed_openai()` or `_embed_ollama()`) and gets
+   one vector per chunk. OpenAI uses the shared SDK client; Ollama uses the local
+   REST API helpers in `api/llm.py`.
 6. **Storing — `api/ingest/store.py → store_document()`** — writes the document,
    chunks and vectors into pgvector. The schema lives in `api/schema.sql` and is
    created via `api/db.py` (sized to the embedding model, see `concepts.md` B3).
@@ -65,7 +66,7 @@ POST /query
       query/retrieve.py → retrieve()                # embed question, search, relevance gate
       query/prompt.py → build_messages()            # grounding prompt (+ SYSTEM_PROMPT)
         security.py → build_context_block()         # wrap sources as untrusted data
-      query/generate.py → generate_answer()         # OpenAI chat, low temperature
+      query/generate.py → generate_answer()         # provider chat, low temperature
       query/faithfulness.py → check_faithfulness()  # second pass: is each sentence backed?
   main.py → QueryResponse                           # answer + found + score + citations
 ```
@@ -86,13 +87,16 @@ POST /query
    otherwise. The retrieved text is wrapped by
    **`api/security.py → build_context_block()`** into a clearly delimited,
    **untrusted** block (prompt-injection defense).
-5. **Generation — `api/query/generate.py → generate_answer()`** — calls OpenAI
-   chat (`_generate_openai()`, temperature 0.1). If the model returns the
-   `NOT_FOUND` token, `pipeline.py → _is_refusal()` detects it → `_refusal()`.
+5. **Generation — `api/query/generate.py → generate_answer()`** — calls the
+   configured chat provider (`_generate_openai()` or `_generate_ollama()`,
+   temperature 0.1). If the model returns the `NOT_FOUND` token,
+   `pipeline.py → _is_refusal()` detects it → `_refusal()`.
 6. **Faithfulness check — `api/query/faithfulness.py → check_faithfulness()`** —
    splits the answer into sentences (`_split_sentences()`), asks a second LLM pass
-   (`_judge_openai()`) whether each sentence is backed by the sources, and
-   computes the score (supported / total).
+   (`_judge_openai()` or `_judge_ollama()`) whether each sentence is backed by
+   the sources, and computes the score (supported / total). If the judge fails,
+   the answer is returned as "not verified" instead of pretending the score is
+   trustworthy.
 7. **Back in `api/main.py → query()`** — packs everything into `QueryResponse`
    (answer, `found`, faithfulness score, citations). The frontend renders the
    answer, the expandable sources, and the faithfulness light.
@@ -105,7 +109,7 @@ POST /query
 |---|---|
 | `api/config.py` | Load settings from `.env`, clamp values, derive the embedding dimension (`top_k`, `min_similarity`, models, upload limit). |
 | `api/db.py` | Connection, schema init, the model-mismatch guard, `find_document_by_hash`, `list_documents`, `delete_document`. |
-| `api/llm.py` | The shared OpenAI client used by both `embed` and `generate`. |
+| `api/llm.py` | The shared OpenAI client and local Ollama REST helpers used by embedding, generation, and judging. |
 | `api/security.py` | `RetrievedChunk` type + `build_context_block()` (untrusted-content isolation). |
 | `api/eval.py` | `recall_at_k` (retrieval metric for the eval harness). |
 | `api/schema.sql` | The database schema (`vector(N)` sized at init time). |

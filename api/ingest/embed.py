@@ -2,7 +2,7 @@
 
 Provider switch (the one strategic knob, see docs/concepts.md H1/H3):
   - PROVIDER=cloud  -> OpenAI embeddings
-  - PROVIDER=local  -> Ollama (stage 2)
+  - PROVIDER=local  -> Ollama embeddings
 
 An embedding turns a piece of text into a vector that encodes its meaning
 (docs/concepts.md B2). Similar texts get similar vectors, which is what makes
@@ -12,7 +12,7 @@ semantic search possible.
 from __future__ import annotations
 
 from ..config import settings
-from ..llm import openai_client
+from ..llm import ollama_embed, openai_client
 
 Vector = list[float]
 
@@ -46,19 +46,32 @@ def _embed_openai(texts: list[str]) -> list[Vector]:
         for item in sorted(response.data, key=lambda d: d.index):
             vectors.append(item.embedding)
 
-    # Safety net for the B3 rule: the vector length MUST match the dimension the
-    # database column was sized to. A mismatch means the model and the config
-    # disagree, and storing these vectors would corrupt the index.
-    expected = settings.embedding_dimension
-    if vectors and len(vectors[0]) != expected:
-        raise ValueError(
-            f"Embedding model '{settings.embedding_model}' returned "
-            f"{len(vectors[0])}-dimensional vectors, but the config expects "
-            f"{expected}. Check EMBEDDING_MODEL and EMBEDDING_DIMENSIONS in "
-            f"api/config.py (see docs/concepts.md B3)."
-        )
+    _validate_vectors(vectors, expected_count=len(texts))
     return vectors
 
 
 def _embed_ollama(texts: list[str]) -> list[Vector]:
-    raise NotImplementedError("Local embeddings via Ollama are planned for stage 2.")
+    vectors = ollama_embed(texts)
+    _validate_vectors(vectors, expected_count=len(texts))
+    return vectors
+
+
+def _validate_vectors(vectors: list[Vector], *, expected_count: int) -> None:
+    if len(vectors) != expected_count:
+        raise ValueError(
+            f"Embedding model '{settings.embedding_model}' returned {len(vectors)} "
+            f"vectors for {expected_count} inputs."
+        )
+
+    # Safety net for the B3 rule: every vector length MUST match the dimension
+    # the database column was sized to, otherwise storing it would corrupt the
+    # index.
+    expected_dim = settings.embedding_dimension
+    for i, vector in enumerate(vectors):
+        if len(vector) != expected_dim:
+            raise ValueError(
+                f"Embedding model '{settings.embedding_model}' returned "
+                f"{len(vector)}-dimensional vector #{i}, but the config expects "
+                f"{expected_dim}. Check EMBEDDING_MODEL and EMBEDDING_DIMENSIONS "
+                f"in api/config.py (see docs/concepts.md B3)."
+            )

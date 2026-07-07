@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass
 
 from ..config import settings
-from ..llm import openai_client
+from ..llm import ollama_chat, openai_client
 from ..security import RetrievedChunk, build_context_block
 
 # The exact honest-refusal string the generator emits (see query/prompt.py). It
@@ -38,13 +38,11 @@ def check_faithfulness(answer: str, chunks: list[RetrievedChunk]) -> Faithfulnes
         # Nothing to verify, or an honest "not found": trivially faithful.
         return FaithfulnessReport(score=1.0, unsupported=[])
 
-    if settings.provider == "local":
-        raise NotImplementedError("Local faithfulness judging is planned for stage 2.")
-    if settings.provider != "cloud":
+    if settings.provider not in ("cloud", "local"):
         raise ValueError(f"Unknown PROVIDER '{settings.provider}'.")
 
     try:
-        verdicts = _judge_openai(sentences, chunks)
+        verdicts = _judge(sentences, chunks)
     except Exception:
         # The answer is already generated; a failing verification pass (bad JSON,
         # API hiccup) must not fail the whole query. Signal "not evaluated" so the
@@ -81,8 +79,14 @@ def _split_sentences(text: str) -> list[str]:
     return sentences
 
 
-def _judge_openai(sentences: list[str], chunks: list[RetrievedChunk]) -> list[bool]:
-    """Ask the model for one true/false verdict per sentence, as JSON."""
+def _judge(sentences: list[str], chunks: list[RetrievedChunk]) -> list[bool]:
+    if settings.provider == "cloud":
+        return _judge_openai(sentences, chunks)
+    return _judge_ollama(sentences, chunks)
+
+
+def _judge_messages(sentences: list[str], chunks: list[RetrievedChunk]) -> list[dict[str, str]]:
+    """Build one provider-neutral judge prompt."""
     context = build_context_block(chunks)
     numbered = "\n".join(f"{i + 1}. {s}" for i, s in enumerate(sentences))
 
@@ -101,19 +105,37 @@ def _judge_openai(sentences: list[str], chunks: list[RetrievedChunk]) -> list[bo
         f"exactly {len(sentences)} booleans, in the same order as the statements. "
         f"true = supported by the SOURCES, false = not supported."
     )
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def _judge_openai(sentences: list[str], chunks: list[RetrievedChunk]) -> list[bool]:
+    """Ask OpenAI for one true/false verdict per sentence, as JSON."""
+    messages = _judge_messages(sentences, chunks)
 
     client = openai_client()
     response = client.chat.completions.create(
         model=settings.chat_model,
-        messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+        messages=messages,
         temperature=0,
         response_format={"type": "json_object"},
     )
     raw = json.loads(response.choices[0].message.content or "{}").get("verdicts", [])
+    return _align_verdicts(raw, len(sentences))
 
+
+def _judge_ollama(sentences: list[str], chunks: list[RetrievedChunk]) -> list[bool]:
+    """Ask the local Ollama chat model for verdicts, using JSON mode."""
+    raw_text = ollama_chat(_judge_messages(sentences, chunks), temperature=0, json_format=True)
+    raw = json.loads(raw_text or "{}").get("verdicts", [])
+    return _align_verdicts(raw, len(sentences))
+
+
+def _align_verdicts(raw: object, count: int) -> list[bool]:
     # Align defensively to the sentence count. Anything missing counts as NOT
     # supported (conservative: we would rather flag than falsely reassure).
-    return [_as_bool(raw[i]) if i < len(raw) else False for i in range(len(sentences))]
+    if not isinstance(raw, list):
+        raw = []
+    return [_as_bool(raw[i]) if i < len(raw) else False for i in range(count)]
 
 
 def _as_bool(value: object) -> bool:
