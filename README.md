@@ -158,6 +158,8 @@ python -m pytest
   does what, following a request end to end.
 - [`docs/concepts.md`](docs/concepts.md) — beginner-friendly concept notes: LLMs,
   embeddings, RAG, vector databases, evaluation, security.
+- [`docs/roadmap.md`](docs/roadmap.md) — planned extensions, starting with a
+  real local Ollama mode.
 
 ## Limitations
 
