@@ -102,12 +102,13 @@ directly at <http://localhost:8000/health> or the interactive docs at
 
 ### Local Ollama mode
 
-For fully local mode, install Ollama, pull an embedding model and a chat model,
-then set the provider in `.env`:
+For fully local mode, run Ollama through Docker Compose, pull an embedding model
+and a chat model, then set the provider in `.env`:
 
 ```bash
-ollama pull nomic-embed-text
-ollama pull llama3.1
+docker compose up -d db ollama
+docker compose exec ollama ollama pull nomic-embed-text
+docker compose exec ollama ollama pull llama3.1
 ```
 
 ```env
@@ -119,12 +120,13 @@ OLLAMA_BASE_URL=http://localhost:11434
 
 `CHAT_MODEL` can be any Ollama chat model you have pulled locally. Changing
 `CHAT_MODEL` does not require re-indexing; changing `EMBEDDING_MODEL` does.
+The `ollama-data` Docker volume stores pulled models across container restarts.
 
 ### Stopping
 
 - API and frontend: `Ctrl+C` in their terminals.
-- Database: `docker compose stop db` (your data persists; the volume survives
-  even `docker compose down`).
+- Database/Ollama: `docker compose stop db ollama` (your data and pulled models
+  persist in Docker volumes, even after `docker compose down`).
 
 ## Using it
 

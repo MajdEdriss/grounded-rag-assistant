@@ -1,9 +1,10 @@
-# Local infrastructure. For now this starts only the database.
+# Local infrastructure: database, plus optional Ollama for PROVIDER=local.
 # The `pgvector/pgvector` image is plain Postgres with the pgvector extension
 # already installed (see docs/concepts.md D2).
 #
 # Usage:
-#   docker compose up -d db
+#   docker compose up -d db                 # cloud provider
+#   docker compose up -d db ollama          # local provider
 # Then run the API locally with uvicorn (see README.md). Running the API in a
 # container is added later once the code stabilizes.
 
@@ -36,5 +37,16 @@ services:
   #   ports:
   #     - "8000:8000"
 
+  ollama:
+    image: ollama/ollama:latest
+    container_name: grounded-ollama
+    ports:
+      # Exposes the Ollama API to the locally running FastAPI process.
+      - "11434:11434"
+    volumes:
+      # Stores pulled models so they survive container restarts/recreates.
+      - ollama-data:/root/.ollama
+
 volumes:
   grounded-db-data:
+  ollama-data:

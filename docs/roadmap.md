@@ -176,10 +176,11 @@ embedding spaces differ.
 
 Run these before merging or tagging a release:
 
-1. Install/start Ollama.
+1. Start Ollama through Docker Compose:
+   - `docker compose up -d db ollama`
 2. Pull models:
-   - `ollama pull nomic-embed-text`
-   - `ollama pull llama3.1`
+   - `docker compose exec ollama ollama pull nomic-embed-text`
+   - `docker compose exec ollama ollama pull llama3.1`
 3. Set `.env`:
    - `PROVIDER=local`
    - `EMBEDDING_MODEL=nomic-embed-text`
