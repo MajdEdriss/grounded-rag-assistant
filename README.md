@@ -41,7 +41,8 @@ to the concept notes in [`docs/`](docs/).
 
 ## How it works
 
-Two pipelines (details in [`docs/architecture.md`](docs/architecture.md)):
+Two pipelines (design in [`docs/architecture.md`](docs/architecture.md); a
+file-by-file, function-level map in [`docs/code-walkthrough.md`](docs/code-walkthrough.md)):
 
 - **Ingest:** `extract -> chunk -> embed -> store` turns a document into
   searchable vectors in Postgres/pgvector.
@@ -153,6 +154,8 @@ python -m pytest
 ## Documentation
 
 - [`docs/architecture.md`](docs/architecture.md) — architecture and data flow.
+- [`docs/code-walkthrough.md`](docs/code-walkthrough.md) — which file/function
+  does what, following a request end to end.
 - [`docs/concepts.md`](docs/concepts.md) — beginner-friendly concept notes: LLMs,
   embeddings, RAG, vector databases, evaluation, security.
 

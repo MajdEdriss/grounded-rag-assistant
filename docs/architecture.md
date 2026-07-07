@@ -81,6 +81,9 @@ QUERY                                                              |
 Two clearly separated pipelines (ingest offline/reusable, query online), with a
 lean frontend in front. Everything starts locally via Docker.
 
+For a file-by-file, function-level map of the flows below (which module and
+function does each step), see [`code-walkthrough.md`](code-walkthrough.md).
+
 ---
 
 ## 5. Tech stack
