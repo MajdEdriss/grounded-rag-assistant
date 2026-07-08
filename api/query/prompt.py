@@ -31,6 +31,8 @@ Rules:
    (for example, a name on the title page identifies who created or presented the
    document), and you must cite it. Use NOT_FOUND only when the information is
    genuinely absent from the sources.
+6. A citation marker alone is not an answer. Never output only "[1]" or only a
+   list of citation markers. Write at least one factual sentence, then cite it.
 """
 
 
@@ -43,7 +45,9 @@ def build_messages(
     user_content = (
         f"SOURCES:\n{context}\n\n"
         f"QUESTION: {question}\n\n"
-        f"Answer in English, using only the sources above, with [n] citations."
+        f"Answer in English, using only the sources above. Write 1-3 short "
+        f"sentences. Each sentence must contain a factual answer and a [n] "
+        f"citation. Do not answer with citation markers only."
     )
     return [
         {"role": "system", "content": SYSTEM_PROMPT},

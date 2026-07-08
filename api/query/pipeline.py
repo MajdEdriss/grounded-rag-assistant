@@ -13,6 +13,7 @@ found=False, so a refusal is never mistaken for a real answer.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from ..security import RetrievedChunk
@@ -36,6 +37,12 @@ def _is_refusal(text: str) -> bool:
     return text.strip().strip("\"'.`").upper() == "NOT_FOUND"
 
 
+def _is_citation_only(text: str) -> bool:
+    """True if the model returned only citation markers and punctuation."""
+    cleaned = re.sub(r"\[\d+\]", "", text).strip()
+    return bool(text.strip()) and not re.search(r"[A-Za-z0-9]{2,}", cleaned)
+
+
 def _refusal() -> Answer:
     return Answer(text=_REFUSAL_MESSAGE, sources=[], faithfulness=FaithfulnessReport(1.0, []), found=False)
 
@@ -50,7 +57,7 @@ def answer_question(
         return _refusal()  # nothing retrieved -> cannot ground anything
 
     text = generate_answer(question, chunks)
-    if _is_refusal(text):
+    if _is_refusal(text) or _is_citation_only(text):
         return _refusal()
 
     report = check_faithfulness(text, chunks)

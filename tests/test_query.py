@@ -2,7 +2,7 @@
 
 import api.query.faithfulness as faith
 from api.eval import recall_at_k
-from api.query.pipeline import _is_refusal
+from api.query.pipeline import _is_citation_only, _is_refusal
 from api.ingest.embed import embed_texts
 from api.query.faithfulness import _as_bool, _NOT_FOUND, _split_sentences, check_faithfulness
 from api.query.prompt import build_messages
@@ -49,6 +49,7 @@ def test_messages_separate_system_rules_from_data():
     assert messages[1]["role"] == "user"
     assert "SOURCES:" in messages[1]["content"]
     assert "What is X?" in messages[1]["content"]
+    assert "Do not answer with citation markers only" in messages[1]["content"]
 
 
 # --- faithfulness ---
@@ -83,6 +84,13 @@ def test_is_refusal_detects_token_language_independently():
     assert _is_refusal('"NOT_FOUND."')
     assert not _is_refusal("The document has 12 pages [1].")
     assert not _is_refusal("This is not stated in the documents.")  # prose, not the token
+
+
+def test_is_citation_only_detects_empty_answers():
+    assert _is_citation_only("[1]")
+    assert _is_citation_only("[1], [2].")
+    assert not _is_citation_only("The amount is 31.92 EUR [1].")
+    assert not _is_citation_only("NOT_FOUND")
 
 
 def test_not_found_answer_is_trivially_faithful():
