@@ -12,18 +12,6 @@
 
 services:
   ollama:
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-    devices:
-      # Windows Docker Desktop / WSL2 GPU device path.
-      - "/dev/dxg:/dev/dxg"
-    environment:
-      LD_LIBRARY_PATH: /usr/lib/wsl/lib
-    volumes:
-      # WSL-provided NVIDIA/CUDA userspace libraries for Docker Desktop.
-      - /usr/lib/wsl/lib:/usr/lib/wsl/lib:ro
+    # Compose equivalent of `docker run --gpus all`, as recommended by Ollama
+    # for NVIDIA GPU acceleration.
+    gpus: all
