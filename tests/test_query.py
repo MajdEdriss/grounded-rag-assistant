@@ -2,7 +2,13 @@
 
 import api.query.faithfulness as faith
 from api.eval import recall_at_k
-from api.query.pipeline import _is_citation_only, _is_refusal
+from api.query.pipeline import (
+    _has_citation,
+    _is_citation_only,
+    _is_refusal,
+    _normalize_citation_placeholders,
+    _repair_missing_citation,
+)
 from api.ingest.embed import embed_texts
 from api.query.faithfulness import _as_bool, _NOT_FOUND, _split_sentences, check_faithfulness
 from api.query.prompt import build_messages
@@ -49,7 +55,9 @@ def test_messages_separate_system_rules_from_data():
     assert messages[1]["role"] == "user"
     assert "SOURCES:" in messages[1]["content"]
     assert "What is X?" in messages[1]["content"]
+    assert "same language as the QUESTION" in messages[1]["content"]
     assert "Do not answer with citation markers only" in messages[1]["content"]
+    assert 'Never write "[n]"' in messages[0]["content"]
 
 
 # --- faithfulness ---
@@ -91,6 +99,18 @@ def test_is_citation_only_detects_empty_answers():
     assert _is_citation_only("[1], [2].")
     assert not _is_citation_only("The amount is 31.92 EUR [1].")
     assert not _is_citation_only("NOT_FOUND")
+
+
+def test_missing_citation_repair_adds_top_source_marker():
+    assert _has_citation("The amount is 31.92 EUR [1].")
+    assert not _has_citation("The amount is 31.92 EUR.")
+    assert _repair_missing_citation("The amount is 31.92 EUR.") == "The amount is 31.92 EUR. [1]"
+    assert _repair_missing_citation("Already cited [1].") == "Already cited [1]."
+
+
+def test_citation_placeholder_normalization():
+    text = "Der Betrag ist 31,92 EUR. [n] (Source: invoice.pdf, p.1)"
+    assert _normalize_citation_placeholders(text) == "Der Betrag ist 31,92 EUR. [1]"
 
 
 def test_not_found_answer_is_trivially_faithful():

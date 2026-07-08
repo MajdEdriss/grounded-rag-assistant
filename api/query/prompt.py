@@ -33,6 +33,8 @@ Rules:
    genuinely absent from the sources.
 6. A citation marker alone is not an answer. Never output only "[1]" or only a
    list of citation markers. Write at least one factual sentence, then cite it.
+7. Use the actual numeric source marker, such as [1]. Never write "[n]" and do
+   not write source names or page labels; the UI shows source details separately.
 """
 
 
@@ -45,7 +47,8 @@ def build_messages(
     user_content = (
         f"SOURCES:\n{context}\n\n"
         f"QUESTION: {question}\n\n"
-        f"Answer in English, using only the sources above. Write 1-3 short "
+        f"Answer in the same language as the QUESTION, using only the sources "
+        f"above. Write 1-3 short "
         f"sentences. Each sentence must contain a factual answer and a [n] "
         f"citation. Do not answer with citation markers only."
     )

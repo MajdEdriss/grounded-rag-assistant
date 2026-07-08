@@ -155,7 +155,7 @@ Upload a `.txt`, `.md`, or `.pdf` in the sidebar, then ask questions in the
 conversation. Each answer is built only from your documents, with `[n]` citations
 and a faithfulness badge; each cited source lists the document, page, and
 similarity, and expands to the passage it is based on. Click documents in the
-sidebar to search only those. Answers are always in English.
+sidebar to search only those. Answers follow the language of your question.
 
 ## Configuration
 
@@ -214,9 +214,9 @@ Honest scope of the current version:
   your questions and the retrieved document chunks are sent to OpenAI's API for
   embedding and generation. Use `PROVIDER=local` with Ollama when documents and
   questions must stay on your machine.
-- **English-only answers.** The assistant currently always answers in English,
-  regardless of the document language. Multi-language output is a possible later
-  addition.
+- **Language following is prompt-based.** The assistant is instructed to answer
+  in the same language as the question, but small local models may occasionally
+  drift.
 - **No conversation memory.** Each question is answered on its own (grounded
   independently); there is no follow-up/multi-turn context. This is deliberate.
 - **Faithfulness is a heuristic.** The trust score comes from an LLM judge, not a

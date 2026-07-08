@@ -289,7 +289,8 @@ sidebar, periwinkle, **Poppins**):
   with progress/processing spinner, delete (with confirmation); a click selects
   documents as the scope (a pgvector metadata filter). "New chat" clears the
   history; the footer has a theme toggle + the active provider/model.
-- **English-only** answers (the assistant always responds in English). A11y:
+- **Question-language answers** (the assistant is instructed to answer in the
+  same language as the question). A11y:
   un-nested buttons, focus rings; `prefers-reduced-motion` respected.
   `VITE_API_BASE` configurable.
 - **Later:** span-exact highlighting **within** the chunk per `[n]`, a
@@ -374,8 +375,8 @@ Exactly **one** strategic switch, otherwise opinionated defaults:
 
 **UI-side query option** (deliberately minimal, high value): **document scope**
 (`document_ids` -> search only selected documents), which goes through `/query`
-into `retrieve`. Answers are English-only; multi-language output is a possible
-stage-2 addition.
+into `retrieve`. Answers follow the question language by prompt instruction;
+small local models may occasionally drift.
 
 ---
 
@@ -426,7 +427,7 @@ evaluated on real documents (course PDF 19/20, invoice 20/22).
   (large-PDF fix), PDF text cleanup, an **upload size limit** (chunked read ->
   413).
 - **Query:** `retrieve (pgvector <=>, optional scope, **relevance gate**
-  min_similarity) -> generate (grounded, English-only, token-based refusal via a
+  min_similarity) -> generate (grounded, question-language, token-based refusal via a
   NOT_FOUND token -> found flag) -> faithfulness (score, **"not verified"** on
   judge failure instead of a false 100%)`, model-mismatch guard.
 - **Frontend:** chat layout (reference look, Poppins), sidebar scope + metadata,

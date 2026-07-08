@@ -43,6 +43,30 @@ def _is_citation_only(text: str) -> bool:
     return bool(text.strip()) and not re.search(r"[A-Za-z0-9]{2,}", cleaned)
 
 
+def _has_citation(text: str) -> bool:
+    return bool(re.search(r"\[\d+\]", text))
+
+
+def _normalize_citation_placeholders(text: str) -> str:
+    """Normalize common small-model citation mistakes."""
+    text = re.sub(r"\[\s*n\s*\]", "[1]", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s*\(Source:[^)]+\)", "", text, flags=re.IGNORECASE)
+    return text.strip()
+
+
+def _repair_missing_citation(text: str) -> str:
+    """Add a minimal citation when a small local model omits all markers.
+
+    Retrieval already constrained the context. If the generator produced a real
+    answer but forgot citations entirely, citing the top retrieved source is
+    more useful and honest than hiding all sources in the UI.
+    """
+    stripped = text.strip()
+    if not stripped or _has_citation(stripped):
+        return text
+    return f"{stripped} [1]"
+
+
 def _refusal() -> Answer:
     return Answer(text=_REFUSAL_MESSAGE, sources=[], faithfulness=FaithfulnessReport(1.0, []), found=False)
 
@@ -57,8 +81,10 @@ def answer_question(
         return _refusal()  # nothing retrieved -> cannot ground anything
 
     text = generate_answer(question, chunks)
+    text = _normalize_citation_placeholders(text)
     if _is_refusal(text) or _is_citation_only(text):
         return _refusal()
+    text = _repair_missing_citation(text)
 
     report = check_faithfulness(text, chunks)
     return Answer(text=text, sources=chunks, faithfulness=report, found=True)
