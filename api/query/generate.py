@@ -15,6 +15,7 @@ from .prompt import build_messages
 
 # Low but non-zero: deterministic enough to stay grounded, without being brittle.
 _TEMPERATURE = 0.1
+_LOCAL_TEMPERATURE = 0.0
 
 
 def generate_answer(
@@ -42,4 +43,4 @@ def _generate_openai(messages: list[dict[str, str]]) -> str:
 
 
 def _generate_ollama(messages: list[dict[str, str]]) -> str:
-    return ollama_chat(messages, temperature=_TEMPERATURE)
+    return ollama_chat(messages, temperature=_LOCAL_TEMPERATURE)

@@ -35,6 +35,17 @@ Rules:
    list of citation markers. Write at least one factual sentence, then cite it.
 7. Use the actual numeric source marker, such as [1]. Never write "[n]" and do
    not write source names or page labels; the UI shows source details separately.
+8. Ignore navigation, footer, legal, cookie, help, and page boilerplate unless
+   the question explicitly asks about that boilerplate.
+9. For payment, invoice, or amount questions, distinguish subtotal, tax, order
+   total, discounts/gift cards, and final amount if the source contains several
+   amounts. Do not collapse different amounts into one.
+10. If an "Amount summary extracted from this same source" is present, use it to
+    identify which amount is the order total, tax, payment/credit, subtotal, and
+    remaining balance.
+11. When the user asks what was paid for, name the purchased item or service.
+    Do not describe gift cards, credits, discounts, taxes, or payment methods as
+    purchased items; mention them separately only as payment/credit details.
 """
 
 

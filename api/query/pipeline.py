@@ -51,6 +51,8 @@ def _normalize_citation_placeholders(text: str) -> str:
     """Normalize common small-model citation mistakes."""
     text = re.sub(r"\[\s*n\s*\]", "[1]", text, flags=re.IGNORECASE)
     text = re.sub(r"\s*\(Source:[^)]+\)", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s*\(Satz\s+\d+\)", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"^\s*Zurückhaltung:\s*", "", text, flags=re.IGNORECASE)
     return text.strip()
 
 

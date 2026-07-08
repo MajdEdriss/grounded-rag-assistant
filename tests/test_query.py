@@ -12,7 +12,7 @@ from api.query.pipeline import (
 from api.ingest.embed import embed_texts
 from api.query.faithfulness import _as_bool, _NOT_FOUND, _split_sentences, check_faithfulness
 from api.query.prompt import build_messages
-from api.security import RetrievedChunk, build_context_block
+from api.security import RetrievedChunk, _clean_context_content, build_context_block
 
 
 def _chunk(i: int) -> RetrievedChunk:
@@ -58,6 +58,38 @@ def test_messages_separate_system_rules_from_data():
     assert "same language as the QUESTION" in messages[1]["content"]
     assert "Do not answer with citation markers only" in messages[1]["content"]
     assert 'Never write "[n]"' in messages[0]["content"]
+    assert "Ignore navigation, footer" in messages[0]["content"]
+    assert "distinguish subtotal, tax, order" in messages[0]["content"]
+    assert "Amount summary extracted from this same source" in messages[0]["content"]
+
+
+def test_context_cleaning_removes_navigation_boilerplate():
+    cleaned = _clean_context_content(
+        "Gesamtbetrag: EUR 29,83\n"
+        "Zurück zum Seitenanfang\n"
+        "Deutsch Deutschland\n"
+        "Hilfe\n"
+        "Unsere AGB Datenschutzerklärung Impressum Hinweise zu Cookies\n"
+        "©1996-2025 Amazon.com, Inc. oder Partner-Unternehmen"
+    )
+    assert "Gesamtbetrag: EUR 29,83" in cleaned
+    assert "Zurück zum Seitenanfang" not in cleaned
+    assert "Amazon.com" not in cleaned
+
+
+def test_context_cleaning_adds_amount_summary_for_invoice_totals():
+    cleaned = _clean_context_content(
+        "Zwischensumme Artikel: EUR 29,83\n"
+        "MwSt: EUR 2,09\n"
+        "Amazon Geschenkgutscheine: -EUR 31,92\n"
+        "Endsumme: EUR 0,00\n"
+        "Summe der Bestellung: €31,92\n"
+        "Gesamtbetrag für diese Bestellung: €31,92\n"
+    )
+    assert "Amount summary extracted from this same source" in cleaned
+    assert "Order total / paid item total: Summe der Bestellung: €31,92" in cleaned
+    assert "Gift card payment/credit: Amazon Geschenkgutscheine: -EUR 31,92" in cleaned
+    assert "Remaining balance after payments/credits: Endsumme: EUR 0,00" in cleaned
 
 
 # --- faithfulness ---
@@ -109,7 +141,7 @@ def test_missing_citation_repair_adds_top_source_marker():
 
 
 def test_citation_placeholder_normalization():
-    text = "Der Betrag ist 31,92 EUR. [n] (Source: invoice.pdf, p.1)"
+    text = "Zurückhaltung: Der Betrag ist 31,92 EUR. [n] (Source: invoice.pdf, p.1) (Satz 4)"
     assert _normalize_citation_placeholders(text) == "Der Betrag ist 31,92 EUR. [1]"
 
 
