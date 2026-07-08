@@ -133,6 +133,16 @@ FAITHFULNESS_ENABLED=false
 The answer still shows citations, but the faithfulness badge will say "Not
 verified" because the expensive second pass is skipped.
 
+If Docker can expose an NVIDIA GPU to containers, start Ollama with the optional
+GPU override:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d ollama
+```
+
+Check `docker compose logs ollama`: GPU acceleration is active only if Ollama no
+longer reports `inference compute ... cpu`.
+
 ### Stopping
 
 - API and frontend: `Ctrl+C` in their terminals.

@@ -1,0 +1,29 @@
+# Optional GPU override for Ollama.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d ollama
+#
+# Notes:
+# - NVIDIA on Docker Desktop/WSL requires Docker to expose GPU support correctly.
+#   Check with `docker info`; a working setup usually exposes an NVIDIA runtime
+#   or equivalent GPU device support.
+# - If Ollama logs still say `inference compute id=cpu`, Docker is not providing
+#   usable GPU acceleration to the container yet.
+
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    devices:
+      # Windows Docker Desktop / WSL2 GPU device path.
+      - "/dev/dxg:/dev/dxg"
+    environment:
+      LD_LIBRARY_PATH: /usr/lib/wsl/lib
+    volumes:
+      # WSL-provided NVIDIA/CUDA userspace libraries for Docker Desktop.
+      - /usr/lib/wsl/lib:/usr/lib/wsl/lib:ro
